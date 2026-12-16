@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/*
+ * Colors, fonts and the light/dark theme come from @slamina-pf/projects-story-book
+ * (its styles.css is imported after this file in layout.tsx). Don't redefine
+ * --color-background / --color-foreground here: the library's tokens must win.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
