@@ -7,7 +7,7 @@ Next.js 16 (App Router, Cache Components) + TypeScript front end for `homelab-ap
 ## Commands
 
 - `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run ci` (run before pushing)
-- The library comes from a tarball in `vendor/` (a released version, packed with `npm pack`); see README → Updating the component library. Never point it at `../projects-story-book` with a `file:` folder path: that only works on one machine.
+- The library comes from GitHub Packages, pinned to an exact released version (auth: git-ignored `.npmrc` locally, `GITHUB_TOKEN` in CI); see README → Updating the component library. Never point it at `../projects-story-book` with a `file:` folder path: that only works on one machine.
 
 ## Conventions
 
