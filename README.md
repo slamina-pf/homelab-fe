@@ -7,8 +7,15 @@ library ([Storybook](https://slamina-pf.github.io/projects-story-book/)).
 
 ## Setup
 
-The component library is installed from a tarball committed in `vendor/` (packed from the
-released library version), so no GitHub Packages token is needed:
+The component library is installed from GitHub Packages, which needs a GitHub personal access
+token (classic) with `read:packages`. Create a git-ignored `.npmrc` in this folder:
+
+```
+@slamina-pf:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=<your token>
+```
+
+Then:
 
 ```sh
 npm install
@@ -58,16 +65,11 @@ switch, sign-out).
 
 ## Updating the component library
 
-In `projects-story-book`, check out the release tag and pack it into this repo, then install it:
+After a library release (`vX.Y.Z` tag, published by its workflow), bump the pinned version here:
 
 ```sh
-git checkout vX.Y.Z && npm ci && npm run build && npm pack --pack-destination ../homelab-fe/vendor
-cd ../homelab-fe && git rm vendor/slamina-pf-projects-story-book-<old>.tgz
-npm install ./vendor/slamina-pf-projects-story-book-X.Y.Z.tgz
+npm install @slamina-pf/projects-story-book@X.Y.Z --save-exact
 ```
 
-To install from GitHub Packages instead, add an `.npmrc` with
-`@slamina-pf:registry=https://npm.pkg.github.com` and
-`//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}` (a token with `read:packages`), run
-`npm install @slamina-pf/projects-story-book@X.Y.Z`, and give CI `packages: read` plus the
-package's **Manage Actions access** for this repo.
+CI installs it with the workflow's `GITHUB_TOKEN` (`packages: read`), so the package's
+**Manage Actions access** must give this repo read access.
