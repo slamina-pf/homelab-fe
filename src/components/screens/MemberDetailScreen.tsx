@@ -1,11 +1,8 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { MemberDetailPage } from "@slamina-pf/projects-story-book";
-import { sampleUser } from "@/lib/sample-data";
+import Link from "next/link";
+import { MemberDetailPage, type ApiProblem, type User } from "@slamina-pf/projects-story-book";
 
-export function MemberDetailScreen() {
-  // TODO: GET /users/{id}.
-  const { id } = useParams<{ id: string }>();
-  return <MemberDetailPage member={{ ...sampleUser, id }} />;
+export function MemberDetailScreen({ member, error }: { member?: User; error?: ApiProblem }) {
+  return <MemberDetailPage member={member} error={error} backHref="/members" linkAs={Link} />;
 }

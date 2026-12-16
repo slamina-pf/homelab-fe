@@ -1,0 +1,34 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useTransition } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { AppShell, type AppShellPage, type User } from "@slamina-pf/projects-story-book";
+import { signOut } from "@/app/actions";
+
+const pageOf = (pathname: string): AppShellPage | undefined => {
+  if (pathname.startsWith("/profile")) return "profile";
+  if (pathname.startsWith("/devices")) return "devices";
+  if (pathname === "/members/new") return "add-member";
+  if (pathname.startsWith("/members")) return "members";
+  return undefined;
+};
+
+/** The library's AppShell wired to Next.js: router links, current page, sign-out. */
+export function AppFrame({ user, children }: { user: User; children: ReactNode }) {
+  const pathname = usePathname();
+  const [signingOut, startSignOut] = useTransition();
+  return (
+    <AppShell
+      user={user}
+      current={pageOf(pathname)}
+      hrefs={{ home: "/profile" }}
+      linkAs={Link}
+      signingOut={signingOut}
+      onSignOut={() => startSignOut(() => signOut())}
+    >
+      {children}
+    </AppShell>
+  );
+}

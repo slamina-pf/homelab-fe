@@ -15,12 +15,20 @@ Next.js 16 (App Router, Cache Components) + TypeScript front end for `homelab-ap
   pages (`SignInPage`, `ProfilePage`, `DevicesPage`, `AddMemberPage`, `MemberDetailPage`) and
   its components. Need a new screen or component? Add it to the library first, release it, then
   bump the dependency here; don't build one-off UI in this app.
-- The library ships no `"use client"` directive and its templates take callbacks, so each route's
-  `page.tsx` (server) renders a client component from `src/components/screens/`. Keep data
-  loading and API calls in those screens (or in `src/lib/`), and keep `page.tsx` thin.
+- The library ships no `"use client"` directive (its bundle creates React contexts at import), so
+  **import it only from client components** (`src/components/screens/`); server files may
+  `import type` from it.
 - API JSON is passed to the templates unchanged: use the library's types (`User`, `Session`,
-  `Role`, `ApiProblem`) and snake_case fields. Errors are problem+json → `ApiProblem`.
-- API base URL: `API_URL` from `src/lib/config.ts` (`NEXT_PUBLIC_API_URL`).
+  `Page`, `Role`, `ApiProblem`) and snake_case fields. Errors are problem+json → `ApiProblem`.
+- **Only the server calls the API**: `apiFetch` (`src/lib/api.ts`, `server-only`) from Server
+  Components and the Server Actions in `src/app/actions.ts`. Never call the API from the browser
+  or expose the token: it's in the httpOnly `homelab_session` cookie (`src/lib/session.ts`).
+- Calls return `Result<T>` (`{ ok, data } | { ok: false, problem }`). On 401, pages use
+  `orSignIn()` (→ `/auth/expired`, which clears the cookie); actions clear it and go to `/sign-in`.
+- API base URL: server-only `API_URL` (`src/lib/config.ts`).
+- Signed-in pages live in the `(app)` route group, whose layout renders the library's `AppShell`
+  (`src/components/screens/AppFrame.tsx`). Pages fetch inside `<Suspense>` and hand the data to
+  a client screen.
 - Styling: the library's `styles.css` (imported in `layout.tsx` after `globals.css`) provides
   the tokens and light/dark theme (`.dark` on `<html>`, set by `ThemeProvider`). Use its color
   utilities (`bg-background`, `text-foreground`, `text-fg-3`, `bg-surface-1`…); don't redefine

@@ -11,10 +11,11 @@
     "ci": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
-    "@slamina-pf/projects-story-book": "file:vendor/slamina-pf-projects-story-book-0.2.1.tgz",
+    "@slamina-pf/projects-story-book": "file:vendor/slamina-pf-projects-story-book-0.3.0.tgz",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

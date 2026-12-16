@@ -12,7 +12,7 @@ released library version), so no GitHub Packages token is needed:
 
 ```sh
 npm install
-cp .env.example .env.local            # NEXT_PUBLIC_API_URL → homelab-api
+cp .env.example .env.local            # API_URL → homelab-api (server-side only)
 npm run dev                           # http://localhost:3000
 ```
 
@@ -26,16 +26,31 @@ npm run dev                           # http://localhost:3000
 
 ## Routes
 
-| Route | Screen (library template) |
-|---|---|
-| `/` | redirects to `/sign-in` |
-| `/sign-in` | `SignInPage` |
-| `/profile` | `ProfilePage` |
-| `/devices` | `DevicesPage` |
-| `/members/new` | `AddMemberPage` |
-| `/members/[id]` | `MemberDetailPage` |
+| Route | Screen (library template) | API |
+|---|---|---|
+| `/` | redirects to `/profile` | |
+| `/sign-in` | `SignInPage` | `POST /sessions` |
+| `/profile` | `ProfilePage` | `GET /users/me`, `POST /users/me:change-password` |
+| `/devices` | `DevicesPage` | `GET /sessions`, `DELETE /sessions/{id}`, `DELETE /sessions/current` |
+| `/members` | `MembersPage` | `GET /users` |
+| `/members/new` | `AddMemberPage` (ADMIN only) | `POST /users` |
+| `/members/[id]` | `MemberDetailPage` | `GET /users/{id}` |
 
-The screens use placeholder data (`src/lib/sample-data.ts`) until they're wired to the API.
+Every signed-in page renders inside the library's `AppShell` (sidebar navigation, account, theme
+switch, sign-out).
+
+## How it talks to homelab-api
+
+- **The browser never calls the API.** Pages (Server Components) and Server Actions
+  (`src/app/actions.ts`) call it from the Next.js server through `apiFetch` (`src/lib/api.ts`).
+- **The token lives in an httpOnly cookie** (`homelab_session`), set on sign-in and cleared on
+  sign-out. Page JavaScript can't read it, and the API needs no CORS.
+- `src/proxy.ts` sends visitors without the cookie to `/sign-in`. When the API answers 401
+  (expired or revoked session), pages redirect to `/auth/expired`, which clears the cookie.
+- `apiFetch` forwards the browser's `User-Agent` (so *Devices* names the right browser) and
+  `X-Forwarded-For`. The API trusts that header only from the proxies in its
+  `FORWARDED_ALLOW_IPS`: set it to this server's address (or the reverse proxy in front of both)
+  so the sign-in rate limits count real client IPs. Locally, `127.0.0.1` is trusted by default.
 
 ## CI
 

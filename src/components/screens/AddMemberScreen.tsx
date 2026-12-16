@@ -1,19 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import { AddMemberPage, type User } from "@slamina-pf/projects-story-book";
-import { sampleUser } from "@/lib/sample-data";
+import { useState, useTransition } from "react";
+import { AddMemberPage, type ApiProblem, type User } from "@slamina-pf/projects-story-book";
+import { createMember } from "@/app/actions";
 
-export function AddMemberScreen() {
-  // TODO: POST /users.
+/** `forbidden` is set for non-ADMINs, so they see the API's 403 message before trying. */
+export function AddMemberScreen({ forbidden }: { forbidden?: ApiProblem }) {
+  const [submitting, startSubmit] = useTransition();
+  const [error, setError] = useState<ApiProblem | undefined>(forbidden);
   const [created, setCreated] = useState<User>();
   return (
     <AddMemberPage
+      submitting={submitting}
+      error={error}
       created={created}
+      memberHref={(id) => `/members/${id}`}
+      onAddAnother={() => {
+        setCreated(undefined);
+        setError(undefined);
+      }}
       onSubmit={(values) =>
-        setCreated({ ...sampleUser, id: crypto.randomUUID(), ...values, is_active: true })
+        startSubmit(async () => {
+          const result = await createMember(values);
+          setError(result.ok ? undefined : result.problem);
+          if (result.ok) setCreated(result.data);
+        })
       }
-      onAddAnother={() => setCreated(undefined)}
     />
   );
 }

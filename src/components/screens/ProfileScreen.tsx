@@ -1,14 +1,27 @@
 "use client";
 
-import { ProfilePage } from "@slamina-pf/projects-story-book";
-import { sampleUser } from "@/lib/sample-data";
+import { useState, useTransition } from "react";
+import { ProfilePage, type ApiProblem, type User } from "@slamina-pf/projects-story-book";
+import { changePassword } from "@/app/actions";
 
-export function ProfileScreen() {
-  // TODO: GET /users/me; change password via the API.
+export function ProfileScreen({ user }: { user: User }) {
+  const [submitting, startSubmit] = useTransition();
+  const [error, setError] = useState<ApiProblem>();
+  const [success, setSuccess] = useState(false);
   return (
     <ProfilePage
-      user={sampleUser}
-      changePassword={{ onSubmit: () => console.info("change password") }}
+      user={user}
+      changePassword={{
+        submitting,
+        error,
+        success,
+        onSubmit: (values) =>
+          startSubmit(async () => {
+            const result = await changePassword(values);
+            setError(result.ok ? undefined : result.problem);
+            setSuccess(result.ok);
+          }),
+      }}
     />
   );
 }
