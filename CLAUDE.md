@@ -12,19 +12,27 @@ Next.js 16 (App Router, Cache Components) + TypeScript front end for `homelab-ap
 ## Conventions
 
 - **UI comes from `@slamina-pf/projects-story-book`.** Screens are its `templates/homelab`
-  pages (`SignInPage`, `ProfilePage`, `DevicesPage`, `AddMemberPage`, `MemberDetailPage`) and
+  pages (`SignInPage`, `ProfilePage`, `ChangePasswordRequiredPage`, `DevicesPage`, `MembersPage`,
+  `AddMemberPage`, `MemberDetailPage`, `AuditLogPage`) and
   its components. Need a new screen or component? Add it to the library first, release it, then
   bump the dependency here; don't build one-off UI in this app.
 - The library ships no `"use client"` directive (its bundle creates React contexts at import), so
   **import it only from client components** (`src/components/screens/`); server files may
   `import type` from it.
-- API JSON is passed to the templates unchanged: use the library's types (`User`, `Session`,
-  `Page`, `Role`, `ApiProblem`) and snake_case fields. Errors are problem+json → `ApiProblem`.
+- API JSON is passed to the templates unchanged: use the library's types (`User`, `Me`, `Session`,
+  `Page`, `Role`, `AuditEvent`, `ApiProblem`…) and snake_case fields. Errors are problem+json → `ApiProblem`.
 - **Only the server calls the API**: `apiFetch` (`src/lib/api.ts`, `server-only`) from Server
   Components and the Server Actions in `src/app/actions.ts`. Never call the API from the browser
   or expose the token: it's in the httpOnly `homelab_session` cookie (`src/lib/session.ts`).
 - Calls return `Result<T>` (`{ ok, data } | { ok: false, problem }`). On 401, pages use
   `orSignIn()` (→ `/auth/expired`, which clears the cookie); actions clear it and go to `/sign-in`.
+  On 403 `PASSWORD_CHANGE_REQUIRED` both go to `/change-password` (the `(app)` layout does too
+  when `/users/me` has `must_change_password`).
+- Admin UI is decided by `getCurrentUser().permissions` (`GET /users/me`), never by role names.
+- Stored files (avatars) are shown through `fileUrl(id)` (`src/lib/files.ts`) → the
+  `/files/[id]` route handler, which proxies the API with the cookie's token.
+- Uploads go through Server Actions as `FormData`; `apiFetch` sends a `FormData` body as
+  multipart. Keep `AVATAR_MAX_BYTES` (`src/lib/limits.ts`) below the body limits in `next.config.ts`.
 - API base URL: server-only `API_URL` (`src/lib/config.ts`).
 - Signed-in pages live in the `(app)` route group, whose layout renders the library's `AppShell`
   (`src/components/screens/AppFrame.tsx`). Pages fetch inside `<Suspense>` and hand the data to
