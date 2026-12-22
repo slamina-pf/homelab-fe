@@ -38,7 +38,7 @@ Next.js 16 (App Router, Cache Components) + TypeScript front end for `homelab-ap
   (`src/components/screens/AppFrame.tsx`). Pages fetch inside `<Suspense>` and hand the data to
   a client screen.
 - Styling: the library's `styles.css` (imported in `layout.tsx` after `globals.css`) provides
-  the tokens and light/dark theme (`.dark` on `<html>`, set by `ThemeProvider`). Use its color
+  the tokens and light/dark theme (`.dark` on `<html>`, set before paint by `ThemeScript` in `<head>` and kept in step by `ThemeProvider`). Use its color
   utilities (`bg-background`, `text-foreground`, `text-fg-3`, `bg-surface-1`…); don't redefine
   theme colors in `globals.css`.
 - Cache Components is on: navigation hooks (`useParams`, `useSearchParams`…) and request data
