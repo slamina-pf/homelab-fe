@@ -37,14 +37,17 @@ npm run dev                           # http://localhost:3000
 |---|---|---|
 | `/` | redirects to `/profile` | |
 | `/sign-in` | `SignInPage` | `POST /sessions` |
-| `/profile` | `ProfilePage` | `GET /users/me`, `POST /users/me:change-password` |
+| `/change-password` | `ChangePasswordRequiredPage` (outside the AppShell) | `POST /users/me:change-password` |
+| `/profile` | `ProfilePage` | `GET`/`PATCH /users/me`, `PUT`/`DELETE /users/me/avatar`, `POST /users/me:change-password` |
 | `/devices` | `DevicesPage` | `GET /sessions`, `DELETE /sessions/{id}`, `DELETE /sessions/current` |
 | `/members` | `MembersPage` | `GET /users` |
-| `/members/new` | `AddMemberPage` (ADMIN only) | `POST /users` |
-| `/members/[id]` | `MemberDetailPage` | `GET /users/{id}` |
+| `/members/new` | `AddMemberPage` (`users.write`) | `POST /users` |
+| `/members/[id]` | `MemberDetailPage` (admin tools with `users.write` / `sessions.manage`) | `GET`/`PATCH /users/{id}`, `PUT`/`DELETE /users/{id}/avatar`, `POST /users/{id}:deactivate` / `:reactivate` / `:reset-password`, `GET`/`DELETE /users/{id}/sessions[/{session_id}]` |
+| `/audit` | `AuditLogPage` (`audit.read`; filters in the URL) | `GET /audit-events` |
+| `/files/[id]` | route handler: streams a stored file (profile pictures) | `GET /files/{id}/content` |
 
 Every signed-in page renders inside the library's `AppShell` (sidebar navigation, account, theme
-switch, sign-out).
+switch, sign-out). Its admin links come from the `permissions` in `GET /users/me`.
 
 ## How it talks to homelab-api
 
@@ -54,6 +57,16 @@ switch, sign-out).
   sign-out. Page JavaScript can't read it, and the API needs no CORS.
 - `src/proxy.ts` sends visitors without the cookie to `/sign-in`. When the API answers 401
   (expired or revoked session), pages redirect to `/auth/expired`, which clears the cookie.
+- **Temporary passwords:** after an admin resets a password (or adds a member who must choose
+  their own), the API answers 403 `PASSWORD_CHANGE_REQUIRED` to everything except a few
+  routes. Sign-in, the `(app)` layout and every API call send the user to `/change-password`
+  until they pick a new one.
+- **Pictures and other stored files** are served by `src/app/files/[id]/route.ts`, which fetches
+  `GET /files/{id}/content` with the cookie's token and streams it back, so `<img src="/files/…">`
+  works without exposing the token. The API decides who may see each file.
+- **Uploads** (profile pictures) go through Server Actions. The app caps them at 10 MiB
+  (`src/lib/limits.ts`); `next.config.ts` raises the Server Action body limit and the proxy's
+  buffered-body limit to 12 MB to fit that.
 - `apiFetch` forwards the browser's `User-Agent` (so *Devices* names the right browser) and
   `X-Forwarded-For`. The API trusts that header only from the proxies in its
   `FORWARDED_ALLOW_IPS`: set it to this server's address (or the reverse proxy in front of both)

@@ -17,5 +17,5 @@ export default function Page() {
 async function Members() {
   const [me, result] = await Promise.all([getCurrentUser(), apiFetch<ApiPage<User>>("GET", "/users").then(orSignIn)]);
   if (!result.ok) return <ErrorScreen title="Family members" problem={result.problem} />;
-  return <MembersScreen firstPage={result.data} canAddMember={me.role === "ADMIN"} />;
+  return <MembersScreen firstPage={result.data} canAddMember={me.permissions.includes("users.write")} />;
 }

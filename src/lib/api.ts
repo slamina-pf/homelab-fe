@@ -5,13 +5,29 @@ import type { ApiProblem } from "@slamina-pf/projects-story-book";
 import { API_URL, SESSION_COOKIE } from "./config";
 import type { Result } from "./types";
 
-type Method = "GET" | "POST" | "DELETE";
+type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 const unreachable: ApiProblem = {
   status: 503,
   code: "SERVICE_UNAVAILABLE",
   detail: "Can’t reach the homelab server. Try again in a moment.",
 };
+
+/** Open a stored file (`GET /files/{id}/content`) for streaming; the caller handles errors. */
+export async function apiFile(fileId: string): Promise<Response | null> {
+  const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const userAgent = incoming.get("user-agent");
+  try {
+    return await fetch(`${API_URL}/api/v1/files/${encodeURIComponent(fileId)}/content`, {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${token}`, ...(userAgent ? { "User-Agent": userAgent } : {}) },
+    });
+  } catch {
+    return null;
+  }
+}
 
 /** Turn an error response (problem+json, RFC 9457) into an ApiProblem. */
 async function problemOf(response: Response): Promise<ApiProblem> {
@@ -32,6 +48,9 @@ async function problemOf(response: Response): Promise<ApiProblem> {
  * Forwards the browser's User-Agent (the API stores it to name devices) and X-Forwarded-For
  * (the API's sign-in rate limits key on the client IP; it trusts the header only from the
  * proxies listed in its FORWARDED_ALLOW_IPS).
+ *
+ * A `FormData` body is sent as `multipart/form-data` (fetch sets the boundary); anything else
+ * as JSON.
  */
 export async function apiFetch<T>(method: Method, path: string, body?: unknown): Promise<Result<T>> {
   const [cookieStore, incoming] = await Promise.all([cookies(), headers()]);
@@ -46,12 +65,12 @@ export async function apiFetch<T>(method: Method, path: string, body?: unknown):
       cache: "no-store",
       headers: {
         Accept: "application/json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(body === undefined || body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(userAgent ? { "User-Agent": userAgent } : {}),
         ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
     return { ok: false, problem: unreachable };

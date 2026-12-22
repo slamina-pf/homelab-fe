@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { MembersPage, type ApiProblem, type Page, type User } from "@slamina-pf/projects-story-book";
 import { loadMembers } from "@/app/actions";
+import { fileUrl } from "@/lib/files";
 
 export function MembersScreen({ firstPage, canAddMember }: { firstPage: Page<User>; canAddMember: boolean }) {
   const [members, setMembers] = useState(firstPage.items);
@@ -17,6 +18,7 @@ export function MembersScreen({ firstPage, canAddMember }: { firstPage: Page<Use
       canAddMember={canAddMember}
       addMemberHref="/members/new"
       linkAs={Link}
+      avatarUrl={fileUrl}
       hasMore={cursor !== null}
       loading={loading}
       error={error}
