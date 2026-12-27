@@ -44,6 +44,10 @@ npm run dev                           # http://localhost:3000
 | `/members/new` | `AddMemberPage` (`users.write`) | `POST /users` |
 | `/members/[id]` | `MemberDetailPage` (admin tools with `users.write` / `sessions.manage`) | `GET`/`PATCH /users/{id}`, `PUT`/`DELETE /users/{id}/avatar`, `POST /users/{id}:deactivate` / `:reactivate` / `:reset-password`, `GET`/`DELETE /users/{id}/sessions[/{session_id}]` |
 | `/audit` | `AuditLogPage` (`audit.read`; filters in the URL) | `GET /audit-events` |
+| `/shopping` | `ShoppingListsPage` (`shopping.read`) | `GET`/`POST /shopping-lists` |
+| `/shopping/[id]` | `ShoppingListPage` | `GET`/`PATCH`/`DELETE /shopping-lists/{id}`, `POST …:clear-checked`, `GET`/`POST …/items`, `PATCH`/`DELETE …/items/{item_id}` |
+| `/shopping/data`, `/shopping/[id]/data` | route handlers: the same data as JSON, to load it again | `GET /shopping-lists[/{id}[/items]]` |
+| `/events` | route handler: relays live updates | `GET /events` |
 | `/files/[id]` | route handler: streams a stored file (profile pictures) | `GET /files/{id}/content` |
 
 Every signed-in page renders inside the library's `AppShell` (sidebar navigation, account, theme
@@ -64,6 +68,11 @@ switch, sign-out). Its admin links come from the `permissions` in `GET /users/me
 - **Pictures and other stored files** are served by `src/app/files/[id]/route.ts`, which fetches
   `GET /files/{id}/content` with the cookie's token and streams it back, so `<img src="/files/…">`
   works without exposing the token. The API decides who may see each file.
+- **Live updates:** while a tab is visible it keeps one `EventSource` open to `/events`, which
+  relays the API's stream with the cookie's token. An event only says what changed; the page
+  loads it again from its `data` route handler, so the API checks permissions every time. The
+  connection comes back by itself after a restart of the API or Redis. A reverse proxy in front
+  must not buffer or compress `/events`.
 - **Uploads** (profile pictures) go through Server Actions. The app caps them at 10 MiB
   (`src/lib/limits.ts`); `next.config.ts` raises the Server Action body limit and the proxy's
   buffered-body limit to 12 MB to fit that.
