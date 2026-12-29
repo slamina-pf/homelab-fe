@@ -16,6 +16,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Every page except the sign-out route handler, Next.js internals and static files.
-  matcher: ["/((?!auth/|_next/|favicon.ico|.*\\..*).*)"],
+  // Every page except the sign-out and live-update route handlers (the latter answers signed-out
+  // visitors itself), Next.js internals and static files.
+  matcher: ["/((?!auth/|events$|_next/|favicon.ico|.*\\..*).*)"],
 };

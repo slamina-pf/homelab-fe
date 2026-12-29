@@ -29,6 +29,28 @@ export async function apiFile(fileId: string): Promise<Response | null> {
   }
 }
 
+/**
+ * Open the live-update stream (`GET /events`) for relaying. `signal` is the browser's request:
+ * when it goes away, so does the API's stream (each member can only have a few open).
+ */
+export async function apiEvents(signal: AbortSignal): Promise<Response | "signed-out" | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return "signed-out";
+  try {
+    const response = await fetch(`${API_URL}/api/v1/events`, {
+      cache: "no-store",
+      headers: { Accept: "text/event-stream", Authorization: `Bearer ${token}` },
+      signal,
+    });
+    // 403: a temporary password must be replaced first.
+    if (response.status !== 401 && response.status !== 403) return response;
+    await response.body?.cancel();
+    return "signed-out";
+  } catch {
+    return null;
+  }
+}
+
 /** Turn an error response (problem+json, RFC 9457) into an ApiProblem. */
 async function problemOf(response: Response): Promise<ApiProblem> {
   const body = (await response.json().catch(() => null)) as Partial<ApiProblem> | null;

@@ -13,7 +13,7 @@ Next.js 16 (App Router, Cache Components) + TypeScript front end for `homelab-ap
 
 - **UI comes from `@slamina-pf/projects-story-book`.** Screens are its `templates/homelab`
   pages (`SignInPage`, `ProfilePage`, `ChangePasswordRequiredPage`, `DevicesPage`, `MembersPage`,
-  `AddMemberPage`, `MemberDetailPage`, `AuditLogPage`) and
+  `AddMemberPage`, `MemberDetailPage`, `AuditLogPage`, `ShoppingListsPage`, `ShoppingListPage`) and
   its components. Need a new screen or component? Add it to the library first, release it, then
   bump the dependency here; don't build one-off UI in this app.
 - The library ships no `"use client"` directive (its bundle creates React contexts at import), so
@@ -31,6 +31,14 @@ Next.js 16 (App Router, Cache Components) + TypeScript front end for `homelab-ap
 - Admin UI is decided by `getCurrentUser().permissions` (`GET /users/me`), never by role names.
 - Stored files (avatars) are shown through `fileUrl(id)` (`src/lib/files.ts`) → the
   `/files/[id]` route handler, which proxies the API with the cookie's token.
+- **Live updates, the same way in every module:** `useLiveEvents("<resource_type>", onChange)`
+  (`src/components/LiveEventsProvider.tsx`) on the app's single `/events` connection; never open
+  another `EventSource`. Events say what to load again, not the values: add a `data` route
+  handler (`jsonResult`) and read it with `getJson` (`src/lib/client.ts`). Don't load with a
+  Server Action: they run one at a time and would delay the user's changes.
+- When the screen also changes that data, a copy requested before a change finished must be
+  thrown away: see `src/components/screens/useShoppingList.ts`.
+- Pages keep their client state after navigating away (Cache Components): reset forms when done.
 - Uploads go through Server Actions as `FormData`; `apiFetch` sends a `FormData` body as
   multipart. Keep `AVATAR_MAX_BYTES` (`src/lib/limits.ts`) below the body limits in `next.config.ts`.
 - API base URL: server-only `API_URL` (`src/lib/config.ts`).

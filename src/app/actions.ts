@@ -11,6 +11,12 @@ import type {
   ProfileUpdate,
   ResetPasswordValues,
   Session,
+  ShoppingItem,
+  ShoppingItemCreate,
+  ShoppingItemUpdate,
+  ShoppingList,
+  ShoppingListCreate,
+  ShoppingListUpdate,
   SignInValues,
   User,
 } from "@slamina-pf/projects-story-book";
@@ -168,4 +174,39 @@ function auditQuery(filters: AuditEventFilters, cursor?: string) {
   if (filters.subject_user_id) query.set("subject_user_id", filters.subject_user_id);
   if (cursor) query.set("cursor", cursor);
   return query.toString();
+}
+
+/** `POST /shopping-lists` (`shopping.write`). */
+export async function createShoppingList(values: ShoppingListCreate): Promise<Result<ShoppingList>> {
+  return call<ShoppingList>("POST", "/shopping-lists", values);
+}
+
+/** `PATCH /shopping-lists/{id}`: only the changed fields. */
+export async function updateShoppingList(id: string, changes: ShoppingListUpdate): Promise<Result<ShoppingList>> {
+  return call<ShoppingList>("PATCH", `/shopping-lists/${seg(id)}`, changes);
+}
+
+/** `DELETE /shopping-lists/{id}`, with everything on it. */
+export async function deleteShoppingList(id: string): Promise<Result<void>> {
+  return call<void>("DELETE", `/shopping-lists/${seg(id)}`);
+}
+
+/** `POST /shopping-lists/{id}:clear-checked`: remove the checked items. */
+export async function clearCheckedItems(id: string): Promise<Result<void>> {
+  return call<void>("POST", `/shopping-lists/${seg(id)}:clear-checked`);
+}
+
+/** `POST /shopping-lists/{id}/items`. */
+export async function addShoppingItem(listId: string, values: ShoppingItemCreate): Promise<Result<ShoppingItem>> {
+  return call<ShoppingItem>("POST", `/shopping-lists/${seg(listId)}/items`, values);
+}
+
+/** `PATCH /shopping-lists/{id}/items/{item_id}`: only the changed fields, `checked` included. */
+export async function updateShoppingItem(listId: string, itemId: string, changes: ShoppingItemUpdate): Promise<Result<ShoppingItem>> {
+  return call<ShoppingItem>("PATCH", `/shopping-lists/${seg(listId)}/items/${seg(itemId)}`, changes);
+}
+
+/** `DELETE /shopping-lists/{id}/items/{item_id}`. */
+export async function deleteShoppingItem(listId: string, itemId: string): Promise<Result<void>> {
+  return call<void>("DELETE", `/shopping-lists/${seg(listId)}/items/${seg(itemId)}`);
 }
